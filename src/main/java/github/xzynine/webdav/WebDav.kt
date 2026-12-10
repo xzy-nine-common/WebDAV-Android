@@ -107,6 +107,7 @@ open class WebDav(
             .addNetworkInterceptor(authInterceptor)
             .build()
     }
+
     /**
      * 目标地址是否位于本地网络（局域网）。
      *
@@ -387,7 +388,7 @@ open class WebDav(
             url(url)
         }.apply {
             checkResult(this)
-        }.body?.byteStream()
+        }.body.byteStream()
         return byteStream ?: throw WebDavException("WebDav下载出错\nNull Exception")
     }
 

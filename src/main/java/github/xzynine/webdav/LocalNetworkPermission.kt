@@ -76,9 +76,11 @@ object LocalNetworkPermission {
      * 未强制执行的平台（Android 16 及以下）由 INTERNET 权限隐式授予，恒为 true。
      */
     fun isGranted(context: Context): Boolean {
-        if (!isEnforced()) return true
-        return runCatching {
-            ContextCompat.checkSelfPermission(context, PERMISSION) == PackageManager.PERMISSION_GRANTED
+        return !isEnforced() || runCatching {
+            ContextCompat.checkSelfPermission(
+                context,
+                PERMISSION
+            ) == PackageManager.PERMISSION_GRANTED
         }.getOrDefault(true)
     }
 
@@ -100,7 +102,8 @@ object LocalNetworkPermission {
         if (url.isNullOrBlank()) return null
         val host = runCatching {
             val withoutScheme = url.substringAfter("://", url)
-            val authority = withoutScheme.substringBefore('/').substringBefore('?').substringBefore('#')
+            val authority =
+                withoutScheme.substringBefore('/').substringBefore('?').substringBefore('#')
             // 去掉 user:pass@ 认证信息
             authority.substringAfterLast('@')
                 // 去掉端口号（IPv6 地址本身带冒号，先按方括号处理）
@@ -123,8 +126,7 @@ object LocalNetworkPermission {
         val parts = address.split('.')
         if (parts.size != 4) return false
         val octets = parts.map { it.toIntOrNull() ?: return false }
-        if (octets.any { it !in 0..255 }) return false
-        return when {
+        return !octets.any { it !in 0..255 } && when {
             octets[0] == 10 -> true
             octets[0] == 172 && octets[1] in 16..31 -> true
             octets[0] == 192 && octets[1] == 168 -> true
@@ -142,9 +144,9 @@ object LocalNetworkPermission {
         if (lower == "::1") return false
         val head = lower.substringBefore('/')
         return head.startsWith("fe80") ||
-            head.startsWith("fc") ||
-            head.startsWith("fd") ||
-            head.startsWith("::fc") ||
-            head.startsWith("::fd")
+                head.startsWith("fc") ||
+                head.startsWith("fd") ||
+                head.startsWith("::fc") ||
+                head.startsWith("::fd")
     }
 }

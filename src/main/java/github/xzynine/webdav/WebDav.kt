@@ -9,6 +9,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
@@ -344,29 +345,21 @@ open class WebDav(
 
     @Throws(WebDavException::class)
     suspend fun upload(file: File, contentType: String = DEFAULT_CONTENT_TYPE) {
-        kotlin.runCatching {
-            withContext(IO) {
-                if (!file.exists()) throw WebDavException("文件不存在")
-                val fileBody = file.asRequestBody(contentType.toMediaType())
-                val url = httpUrl ?: throw WebDavException("url不能为空")
-                webDavClient.newCallResponse {
-                    url(url)
-                    put(fileBody)
-                }.use {
-                    checkResult(it)
-                }
-            }
-        }.onFailure {
-            coroutineContext.ensureActive()
-            throw WebDavException("WebDav上传失败\n${it.localizedMessage}")
+        uploadBody {
+            if (!file.exists()) throw WebDavException("文件不存在")
+            file.asRequestBody(contentType.toMediaType())
         }
     }
 
     @Throws(WebDavException::class)
     suspend fun upload(byteArray: ByteArray, contentType: String = DEFAULT_CONTENT_TYPE) {
+        uploadBody { byteArray.toRequestBody(contentType.toMediaType()) }
+    }
+
+    private suspend fun uploadBody(createBody: () -> RequestBody) {
         kotlin.runCatching {
             withContext(IO) {
-                val fileBody = byteArray.toRequestBody(contentType.toMediaType())
+                val fileBody = createBody()
                 val url = httpUrl ?: throw WebDavException("url不能为空")
                 webDavClient.newCallResponse {
                     url(url)
